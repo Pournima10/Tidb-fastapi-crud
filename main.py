@@ -14,13 +14,14 @@ app = FastAPI(title="TiDB Employee CRUD API")
 
 DB_CONFIG = {
     "host": os.getenv("DB_HOST"),
-    "port": int(os.getenv("DB_PORT", 4000)),
+    "port": os.getenv("DB_PORT"),
     "user": os.getenv("DB_USER"),
     "password": os.getenv("DB_PASSWORD"),
     "database": os.getenv("DB_NAME"),
     "cursorclass": pymysql.cursors.DictCursor,
     "ssl": {"ca": certifi.where()},
 }
+
 
 @app.get("/")
 def read_root():
