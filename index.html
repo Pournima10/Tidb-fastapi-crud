@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TiDB Employee Manager</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 750px;
+            margin: 40px auto;
+            padding: 0 20px;
+            background-color: #f9fafb;
+            color: #1f2937;
+        }
+        h2 {
+            color: #111827;
+        }
+        form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        input {
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            flex: 1;
+            min-width: 140px;
+        }
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+        }
+        .btn-add { background-color: #16a34a; }
+        .btn-add:hover { background-color: #15803d; }
+        .btn-edit { background-color: #2563eb; margin-right: 4px; }
+        .btn-edit:hover { background-color: #1d4ed8; }
+        .btn-delete { background-color: #dc2626; }
+        .btn-delete:hover { background-color: #b91c1c; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th, td {
+            border-bottom: 1px solid #e5e7eb;
+            padding: 12px 15px;
+            text-align: left;
+        }
+        th {
+            background-color: #f3f4f6;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Employee Directory (TiDB Cloud)</h2>
+
+    <!-- Form to Add New Employee -->
+    <form id="addForm">
+        <input type="number" id="empId" placeholder="ID (e.g. 6)" required>
+        <input type="text" id="empName" placeholder="Name" required>
+        <input type="text" id="empRole" placeholder="Role" required>
+        <button type="submit" class="btn-add">Add Employee</button>
+    </form>
+
+    <!-- Table to Render Employees -->
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="employeeTable"></tbody>
+    </table>
+
+    <script>
+        const API_URL = "/employees";
+
+        // 1. READ: Fetch and render all employees
+        async function loadEmployees() {
+            const response = await fetch(API_URL);
+            const data = await response.json();
+            const tbody = document.getElementById("employeeTable");
+            tbody.innerHTML = "";
+
+            data.employees.forEach(emp => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${emp.id}</td>
+                        <td>${emp.name}</td>
+                        <td>${emp.role}</td>
+                        <td>
+                            <button class="btn-edit" onclick="editEmployee(${emp.id}, '${emp.name}', '${emp.role}')">Edit</button>
+                            <button class="btn-delete" onclick="deleteEmployee(${emp.id})">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // 2. CREATE: Add a new employee
+        document.getElementById("addForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const newEmp = {
+                id: parseInt(document.getElementById("empId").value),
+                name: document.getElementById("empName").value,
+                role: document.getElementById("empRole").value
+            };
+
+            const res = await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(newEmp)
+            });
+
+            if (res.ok) {
+                document.getElementById("addForm").reset();
+                loadEmployees();
+            } else {
+                const err = await res.json();
+                alert(err.detail);
+            }
+        });
+
+        // 3. UPDATE: Edit an employee
+        async function editEmployee(id, oldName, oldRole) {
+            const name = prompt("Enter new name:", oldName);
+            const role = prompt("Enter new role:", oldRole);
+            if (!name || !role) return;
+
+            await fetch(`${API_URL}/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, role })
+            });
+            loadEmployees();
+        }
+
+        // 4. DELETE: Remove an employee
+        async function deleteEmployee(id) {
+            if (!confirm(`Delete employee ID ${id}?`)) return;
+            await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+            loadEmployees();
+        }
+
+        // Load data when page opens
+        loadEmployees();
+    </script>
+</body>
+</html>
