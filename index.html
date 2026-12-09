@@ -3,162 +3,337 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TiDB Employee Manager</title>
+    <title>Employee Directory</title>
     <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
         body {
-            font-family: Arial, sans-serif;
-            max-width: 750px;
-            margin: 40px auto;
-            padding: 0 20px;
-            background-color: #f9fafb;
-            color: #1f2937;
+            background-color: #f8fafc;
+            color: #1e293b;
+            padding: 40px 24px;
         }
-        h2 {
-            color: #111827;
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
         }
-        form {
+        /* Header */
+        .header {
             display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 28px;
         }
-        input {
-            padding: 10px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            flex: 1;
-            min-width: 140px;
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 4px;
         }
-        button {
-            padding: 10px 16px;
+        .header p {
+            font-size: 14px;
+            color: #64748b;
+        }
+        .status-badge {
+            background-color: #dcfce7;
+            color: #15803d;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 999px;
+        }
+        .status-badge.error {
+            background-color: #fee2e2;
+            color: #b91c1c;
+        }
+
+        /* Add New Employee Card */
+        .card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+            margin-bottom: 28px;
+        }
+        .card h2 {
+            font-size: 17px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 18px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 0.7fr 1.3fr 1.3fr 0.8fr;
+            gap: 16px;
+            align-items: end;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #0f172a;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .form-group input::placeholder {
+            color: #94a3b8;
+        }
+        .form-group input:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+        }
+        .btn-add {
+            width: 100%;
+            padding: 10px 20px;
+            background-color: #4f46e5;
+            color: #ffffff;
             border: none;
-            border-radius: 6px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
             cursor: pointer;
-            color: white;
-            font-weight: bold;
+            height: 40px;
+            transition: background-color 0.15s;
         }
-        .btn-add { background-color: #16a34a; }
-        .btn-add:hover { background-color: #15803d; }
-        .btn-edit { background-color: #2563eb; margin-right: 4px; }
-        .btn-edit:hover { background-color: #1d4ed8; }
-        .btn-delete { background-color: #dc2626; }
-        .btn-delete:hover { background-color: #b91c1c; }
+        .btn-add:hover {
+            background-color: #4338ca;
+        }
+
+        /* Table Card */
+        .table-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        }
         table {
             width: 100%;
             border-collapse: collapse;
-            background-color: white;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-            border-radius: 8px;
-            overflow: hidden;
         }
-        th, td {
-            border-bottom: 1px solid #e5e7eb;
-            padding: 12px 15px;
-            text-align: left;
+        thead {
+            background-color: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
         }
         th {
-            background-color: #f3f4f6;
-            font-weight: bold;
+            text-align: left;
+            padding: 14px 24px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        th:last-child, td:last-child {
+            text-align: right;
+        }
+        td {
+            padding: 16px 24px;
+            font-size: 14px;
+            color: #334155;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+        tbody tr:hover {
+            background-color: #f8fafc;
+        }
+        .id-col {
+            color: #64748b;
+            font-weight: 500;
+        }
+        .name-col {
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .role-pill {
+            display: inline-block;
+            background-color: #eef2ff;
+            color: #4338ca;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+        .action-btn {
+            background: none;
+            border: none;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 4px 8px;
+        }
+        .btn-edit {
+            color: #4f46e5;
+            margin-right: 8px;
+        }
+        .btn-edit:hover {
+            text-decoration: underline;
+        }
+        .btn-delete {
+            color: #e11d48;
+        }
+        .btn-delete:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
 <body>
 
-    <h2>Employee Directory (TiDB Cloud)</h2>
+<div class="container">
+    <!-- Top Header -->
+    <div class="header">
+        <div>
+            <h1>Employee Directory</h1>
+            <p>Manage your TiDB employee records</p>
+        </div>
+        <span id="statusBadge" class="status-badge">Connected to TiDB</span>
+    </div>
 
-    <!-- Form to Add New Employee -->
-    <form id="addForm">
-        <input type="number" id="empId" placeholder="ID (e.g. 6)" required>
-        <input type="text" id="empName" placeholder="Name" required>
-        <input type="text" id="empRole" placeholder="Role" required>
-        <button type="submit" class="btn-add">Add Employee</button>
-    </form>
+    <!-- Add New Employee Form (Matches id, name, role in your main.py) -->
+    <div class="card">
+        <h2>Add New Employee</h2>
+        <form id="employeeForm" class="form-grid">
+            <div class="form-group">
+                <label for="empId">Employee ID</label>
+                <input type="number" id="empId" placeholder="e.g. 6" required>
+            </div>
+            <div class="form-group">
+                <label for="empName">Full Name</label>
+                <input type="text" id="empName" placeholder="e.g. Aarav Sharma" required>
+            </div>
+            <div class="form-group">
+                <label for="empRole">Role</label>
+                <input type="text" id="empRole" placeholder="Software Engineer" required>
+            </div>
+            <button type="submit" class="btn-add">Add</button>
+        </form>
+    </div>
 
-    <!-- Table to Render Employees -->
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Role</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody id="employeeTable"></tbody>
-    </table>
+    <!-- Employee Records Table -->
+    <div class="table-card">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Role</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="employeeTableBody"></tbody>
+        </table>
+    </div>
+</div>
 
-    <script>
-        const API_URL = "/employees";
+<script>
+    const API_URL = "/employees";
+    const statusBadge = document.getElementById("statusBadge");
 
-        // 1. READ: Fetch and render all employees
-        async function loadEmployees() {
+    // 1. READ ALL
+    async function loadEmployees() {
+        try {
             const response = await fetch(API_URL);
+            if (!response.ok) throw new Error("Failed to fetch");
             const data = await response.json();
-            const tbody = document.getElementById("employeeTable");
+
+            statusBadge.textContent = "Connected to TiDB";
+            statusBadge.classList.remove("error");
+
+            const tbody = document.getElementById("employeeTableBody");
             tbody.innerHTML = "";
 
             data.employees.forEach(emp => {
                 tbody.innerHTML += `
                     <tr>
-                        <td>${emp.id}</td>
-                        <td>${emp.name}</td>
-                        <td>${emp.role}</td>
+                        <td class="id-col">#${emp.id}</td>
+                        <td class="name-col">${emp.name}</td>
+                        <td><span class="role-pill">${emp.role}</span></td>
                         <td>
-                            <button class="btn-edit" onclick="editEmployee(${emp.id}, '${emp.name}', '${emp.role}')">Edit</button>
-                            <button class="btn-delete" onclick="deleteEmployee(${emp.id})">Delete</button>
+                            <button class="action-btn btn-edit" onclick="editEmployee(${emp.id}, '${emp.name}', '${emp.role}')">Edit</button>
+                            <button class="action-btn btn-delete" onclick="deleteEmployee(${emp.id})">Delete</button>
                         </td>
                     </tr>
                 `;
             });
+        } catch (err) {
+            statusBadge.textContent = "Disconnected";
+            statusBadge.classList.add("error");
         }
+    }
 
-        // 2. CREATE: Add a new employee
-        document.getElementById("addForm").addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const newEmp = {
-                id: parseInt(document.getElementById("empId").value),
-                name: document.getElementById("empName").value,
-                role: document.getElementById("empRole").value
-            };
+    // 2. CREATE
+    document.getElementById("employeeForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = {
+            id: parseInt(document.getElementById("empId").value),
+            name: document.getElementById("empName").value.trim(),
+            role: document.getElementById("empRole").value.trim()
+        };
 
-            const res = await fetch(API_URL, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(newEmp)
-            });
-
-            if (res.ok) {
-                document.getElementById("addForm").reset();
-                loadEmployees();
-            } else {
-                const err = await res.json();
-                alert(err.detail);
-            }
+        const res = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
         });
 
-        // 3. UPDATE: Edit an employee
-        async function editEmployee(id, oldName, oldRole) {
-            const name = prompt("Enter new name:", oldName);
-            const role = prompt("Enter new role:", oldRole);
-            if (!name || !role) return;
-
-            await fetch(`${API_URL}/${id}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name, role })
-            });
+        if (res.ok) {
+            document.getElementById("employeeForm").reset();
             loadEmployees();
+        } else {
+            const err = await res.json();
+            alert(err.detail || "Error adding employee");
         }
+    });
 
-        // 4. DELETE: Remove an employee
-        async function deleteEmployee(id) {
-            if (!confirm(`Delete employee ID ${id}?`)) return;
-            await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+    // 3. UPDATE
+    async function editEmployee(id, oldName, oldRole) {
+        const name = prompt("Full Name:", oldName);
+        if (!name) return;
+        const role = prompt("Role:", oldRole);
+        if (!role) return;
+
+        const res = await fetch(`${API_URL}/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: name.trim(),
+                role: role.trim()
+            })
+        });
+
+        if (res.ok) {
             loadEmployees();
+        } else {
+            const err = await res.json();
+            alert(err.detail || "Error updating employee");
         }
+    }
 
-        // Load data when page opens
-        loadEmployees();
-    </script>
-</body>
-</html>
+    // 4. DELETE
+    async function deleteEmployee(id) {
+        if (!confirm(`Delete employee #${id}?`)) return;
+        const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+        if (res.ok) loadEmployees();
+    }
+
