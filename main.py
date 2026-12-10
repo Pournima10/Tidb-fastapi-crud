@@ -33,8 +33,11 @@ DB_CONFIG = {
 }
 
 client = OpenAI(
-    api_key=os.getenv("GENAI_API_KEY")
+    api_key=os.getenv("GENAI_API_KEY", "").strip(),
+    base_url=os.getenv("GENAI_BASE_URL", "").strip(),
 )
+
+GENAI_MODEL = os.getenv("GENAI_MODEL", "amazon.nova-lite-v1:0").strip()
 
 @app.get("/")
 def read_root():
@@ -206,7 +209,7 @@ Question:
 """
 
         response = client.chat.completions.create(
-            model="amazon.nova-lite-v1:0",
+            model=GENAI_MODEL,
             temperature=0,
             messages=[
                 {
