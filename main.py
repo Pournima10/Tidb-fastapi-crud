@@ -7,6 +7,7 @@ from pydantic import BaseModel
 import pymysql
 import pymysql.cursors
 import certifi
+from openai import OpenAI
 
 # Load variables from .env file when running locally
 load_dotenv()
@@ -31,6 +32,9 @@ DB_CONFIG = {
     "ssl": {"ca": certifi.where()},
 }
 
+client = OpenAI(
+    api_key=os.getenv("GENAI_API_KEY")
+)
 
 @app.get("/")
 def read_root():
@@ -52,6 +56,8 @@ class EmployeeUpdate(BaseModel):
     name: str
     role: str
 
+class ChatRequest(BaseModel):
+    question: str
 
 # 1. CREATE - Add a new employee
 @app.post("/employees", status_code=201)
@@ -150,3 +156,76 @@ def delete_employee(emp_id: int):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/chat")
+def chat(req: ChatRequest):
+
+    try:
+        conn = get_connection()
+
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute("""
+                    SELECT
+                        id,
+                        name,
+                        role
+                    FROM employees
+                    ORDER BY id
+                """)
+
+                employees = cursor.fetchall()
+
+        finally:
+            conn.close()
+
+        context = "\n".join(
+            [
+                f"ID: {e['id']}, Name: {e['name']}, Role: {e['role']}"
+                for e in employees
+            ]
+        )
+
+        prompt = f"""
+You are an Employee Assistant.
+
+Employee Data:
+{context}
+
+Rules:
+- Answer only using employee data.
+- Never perform INSERT.
+- Never perform UPDATE.
+- Never perform DELETE.
+- Never modify data.
+- If answer not found say:
+  'Information not available in employee data.'
+
+Question:
+{req.question}
+"""
+
+        response = client.chat.completions.create(
+            model="amazon.nova-lite-v1:0",
+            temperature=0,
+            messages=[
+                {
+                    "role": "system",
+                    "content": "You are a read-only employee assistant."
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
+        )
+
+        return {
+            "answer": response.choices[0].message.content
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )

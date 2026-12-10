@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Employee Directory — TiDB CRUD</title>
+  <title>Employee Directory — TiDB CRUD + AI Assistant</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #f4f6f9; color: #1e293b; margin: 0; padding: 32px 16px; }
@@ -12,7 +12,7 @@
     .status { padding: 10px 14px; border-radius: 8px; margin-bottom: 18px; font-size: 14px; display: none; }
     .status.success { display: block; background: #dcfce7; color: #166534; }
     .status.error { display: block; background: #fee2e2; color: #991b1b; }
-    form { display: grid; grid-template-columns: 110px 1fr 1fr auto auto; gap: 10px; margin-bottom: 24px; }
+    form#employeeForm { display: grid; grid-template-columns: 110px 1fr 1fr auto auto; gap: 10px; margin-bottom: 24px; }
     input { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
     input:disabled { background: #f1f5f9; color: #64748b; }
     button { padding: 10px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -24,8 +24,109 @@
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
     th { background: #f8fafc; color: #475569; font-weight: 600; }
+
+    /* Floating Chatbot Button */
+    .chat-fab {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #2563eb;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+      transition: transform 0.2s, background 0.2s;
+      z-index: 1000;
+      padding: 0;
+    }
+    .chat-fab:hover { background: #1d4ed8; transform: scale(1.06); }
+
+    /* Chatbot Modal */
+    .chat-modal {
+      position: fixed;
+      bottom: 92px;
+      right: 24px;
+      width: 350px;
+      max-width: calc(100vw - 32px);
+      height: 440px;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+      border: 1px solid #e2e8f0;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 1000;
+    }
+    .chat-modal.open { display: flex; }
+    .chat-header {
+      background: #2563eb;
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .chat-close {
+      background: transparent;
+      color: #fff;
+      font-size: 20px;
+      line-height: 1;
+      padding: 0 4px;
+    }
+    .chat-messages {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #f8fafc;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .msg.bot {
+      background: #fff;
+      color: #1e293b;
+      border: 1px solid #e2e8f0;
+      align-self: flex-start;
+    }
+    .msg.user {
+      background: #2563eb;
+      color: #fff;
+      align-self: flex-end;
+    }
+    .chat-input-area {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      border-top: 1px solid #e2e8f0;
+      background: #fff;
+    }
+    .chat-input-area input {
+      flex: 1;
+      padding: 8px 12px;
+      font-size: 13.5px;
+    }
+    .chat-input-area button {
+      padding: 8px 14px;
+      font-size: 13.5px;
+    }
+
     @media (max-width: 640px) {
-      form { grid-template-columns: 1fr; }
+      form#employeeForm { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -57,6 +158,28 @@
         <tr><td colspan="4">Loading employees...</td></tr>
       </tbody>
     </table>
+  </div>
+
+  <!-- Floating Chatbot Icon -->
+  <button class="chat-fab" id="chatToggleBtn" title="Ask Employee Assistant" aria-label="Open Chatbot">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+    </svg>
+  </button>
+
+  <!-- Chatbot Modal -->
+  <div class="chat-modal" id="chatModal">
+    <div class="chat-header">
+      <span>Employee Assistant (Read-Only)</span>
+      <button class="chat-close" id="chatCloseBtn" aria-label="Close">&times;</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="msg bot">Hi! Ask me anything about the employees in the directory (e.g., "Who is a Developer?" or "How many employees are there?").</div>
+    </div>
+    <form class="chat-input-area" id="chatForm">
+      <input type="text" id="chatInput" placeholder="Ask about employees..." required autocomplete="off" />
+      <button type="submit" class="btn-primary" id="chatSendBtn">Send</button>
+    </form>
   </div>
 
   <script>
@@ -97,10 +220,14 @@
             <td>${escapeHtml(emp.name)}</td>
             <td>${escapeHtml(emp.role)}</td>
             <td>
-              <button class="btn-edit" onclick="startEdit(${emp.id}, '${escapeAttr(emp.name)}', '${escapeAttr(emp.role)}')">Edit</button>
-              <button class="btn-delete" onclick="deleteEmployee(${emp.id})">Delete</button>
+              <button class="btn-edit">Edit</button>
+              <button class="btn-delete">Delete</button>
             </td>
           `;
+          const editButton = row.querySelector(".btn-edit");
+          const deleteButton = row.querySelector(".btn-delete");
+          editButton.addEventListener("click", () => startEdit(emp.id, emp.name, emp.role));
+          deleteButton.addEventListener("click", () => deleteEmployee(emp.id));
           tableBody.appendChild(row);
         });
       } catch (err) {
@@ -142,11 +269,10 @@
       }
     });
 
-    // Populate form for UPDATE
     function startEdit(id, name, role) {
       isEditing = true;
       idInput.value = id;
-      idInput.disabled = true; // Primary key cannot be changed during edit
+      idInput.disabled = true;
       nameInput.value = name;
       roleInput.value = role;
       submitBtn.textContent = "Update";
@@ -161,7 +287,6 @@
       cancelBtn.style.display = "none";
     }
 
-    // DELETE
     async function deleteEmployee(id) {
       if (!confirm(`Delete employee ID ${id}?`)) return;
       try {
@@ -178,11 +303,79 @@
     }
 
     function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
     }
+
     function escapeAttr(str) {
-      return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      return String(str)
+        .replace(/\\/g, "\\\\")
+        .replace(/'/g, "\\'")
+        .replace(/\r/g, "\\r")
+        .replace(/\n/g, "\\n");
     }
+
+    // --- CHATBOT LOGIC ---
+    const chatToggleBtn = document.getElementById("chatToggleBtn");
+    const chatCloseBtn = document.getElementById("chatCloseBtn");
+    const chatModal = document.getElementById("chatModal");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const chatMessages = document.getElementById("chatMessages");
+    const chatSendBtn = document.getElementById("chatSendBtn");
+
+    chatToggleBtn.addEventListener("click", () => {
+      chatModal.classList.toggle("open");
+      if (chatModal.classList.contains("open")) chatInput.focus();
+    });
+
+    chatCloseBtn.addEventListener("click", () => {
+      chatModal.classList.remove("open");
+    });
+
+    function appendMessage(text, sender) {
+      const div = document.createElement("div");
+      div.className = `msg ${sender}`;
+      div.textContent = text;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return div;
+    }
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const question = chatInput.value.trim();
+      if (!question) return;
+
+      appendMessage(question, "user");
+      chatInput.value = "";
+      chatInput.disabled = true;
+      chatSendBtn.disabled = true;
+      const loadingMsg = appendMessage("Thinking...", "bot");
+
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to get response");
+
+        loadingMsg.textContent = data.answer;
+      } catch (err) {
+        loadingMsg.textContent = `Error: ${err.message}`;
+      } finally {
+        chatInput.disabled = false;
+        chatSendBtn.disabled = false;
+        chatInput.focus();
+      }
+    });
 
     // Initial load
     loadEmployees();
