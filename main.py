@@ -8,6 +8,7 @@ import pymysql
 import pymysql.cursors
 import certifi
 from openai import OpenAI
+import json
 
 # Load variables from .env file when running locally
 load_dotenv()
@@ -160,75 +161,124 @@ def delete_employee(emp_id: int):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+def add_employee_record(emp_id: int, name: str, role: str):
+    conn = get_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "INSERT INTO employees (id, name, role) VALUES (%s, %s, %s)",
+                (emp_id, name, role),
+            )
+        conn.commit()
+        return {"success": True, "message": "Employee created", "employee": {"id": emp_id, "name": name, "role": role}}
+    except pymysql.IntegrityError:
+        return {"success": False, "message": f"Employee with ID {emp_id} already exists"}
+    finally:
+        conn.close()
+
+
+EMPLOYEE_TOOLS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "add_employee",
+            "description": "Add a new employee to the TiDB employee database.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "integer", "description": "Unique employee ID."},
+                    "name": {"type": "string", "description": "Employee full name."},
+                    "role": {"type": "string", "description": "Employee role or job title."}
+                },
+                "required": ["id", "name", "role"]
+            }
+        }
+    }
+]
+
+
 @app.post("/chat")
 def chat(req: ChatRequest):
-
     try:
         conn = get_connection()
-
         try:
             with conn.cursor() as cursor:
-                cursor.execute("""
-                    SELECT
-                        id,
-                        name,
-                        role
-                    FROM employees
-                    ORDER BY id
-                """)
-
+                cursor.execute("SELECT id, name, role FROM employees ORDER BY id")
                 employees = cursor.fetchall()
-
         finally:
             conn.close()
 
         context = "\n".join(
-            [
-                f"ID: {e['id']}, Name: {e['name']}, Role: {e['role']}"
-                for e in employees
-            ]
+            f"ID: {e['id']}, Name: {e['name']}, Role: {e['role']}"
+            for e in employees
         )
 
-        prompt = f"""
-You are an Employee Assistant.
-
-Employee Data:
-{context}
-
-Rules:
-- Answer only using employee data.
-- Never perform INSERT.
-- Never perform UPDATE.
-- Never perform DELETE.
-- Never modify data.
-- If answer not found say:
-  'Information not available in employee data.'
-
-Question:
-{req.question}
-"""
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "You are an Employee Assistant. Answer using the employee data provided. "
+                    "Use the add_employee tool whenever the user asks to add or create an employee. "
+                    "Collect id, name, and role before calling the tool. "
+                    "Do not claim an employee was added unless the tool returns success=true. "
+                    "Do not modify employee data except by using the add_employee tool."
+                )
+            },
+            {
+                "role": "user",
+                "content": f"Employee Data:\n{context}\n\nQuestion:\n{req.question}"
+            }
+        ]
 
         response = client.chat.completions.create(
             model=GENAI_MODEL,
             temperature=0,
-            messages=[
-                {
-                    "role": "system",
-                    "content": "You are a read-only employee assistant."
-                },
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ]
+            messages=messages,
+            tools=EMPLOYEE_TOOLS,
+            tool_choice="auto",
         )
 
-        return {
-            "answer": response.choices[0].message.content
-        }
+        assistant_message = response.choices[0].message
+        employee_added = False
+
+        if getattr(assistant_message, "tool_calls", None):
+            messages.append(assistant_message)
+
+            for tool_call in assistant_message.tool_calls:
+                if tool_call.function.name != "add_employee":
+                    tool_result = {"success": False, "message": "Unknown tool"}
+                else:
+                    try:
+                        arguments = json.loads(tool_call.function.arguments or "{}")
+                        emp_id = int(arguments["id"])
+                        name = str(arguments["name"]).strip()
+                        role = str(arguments["role"]).strip()
+
+                        if not name or not role:
+                            tool_result = {"success": False, "message": "Name and role are required"}
+                        else:
+                            tool_result = add_employee_record(emp_id, name, role)
+                            if tool_result.get("success"):
+                                employee_added = True
+                    except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+                        tool_result = {"success": False, "message": f"Invalid employee details: {exc}"}
+
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tool_call.id,
+                    "content": json.dumps(tool_result),
+                })
+
+            final_response = client.chat.completions.create(
+                model=GENAI_MODEL,
+                temperature=0,
+                messages=messages,
+            )
+            answer = final_response.choices[0].message.content
+        else:
+            answer = assistant_message.content
+
+        return {"answer": answer, "employee_added": employee_added}
 
     except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=str(e)
-        )
+        raise HTTPException(status_code=500, detail=str(e))

@@ -170,11 +170,11 @@
   <!-- Chatbot Modal -->
   <div class="chat-modal" id="chatModal">
     <div class="chat-header">
-      <span>Employee Assistant (Read-Only)</span>
+      <span>Employee Assistant</span>
       <button class="chat-close" id="chatCloseBtn" aria-label="Close">&times;</button>
     </div>
     <div class="chat-messages" id="chatMessages">
-      <div class="msg bot">Hi! Ask me anything about the employees in the directory (e.g., "Who is a Developer?" or "How many employees are there?").</div>
+      <div class="msg bot">Hi! I can answer employee questions or add a new employee. Try: "Add employee ID 9, Rahul Sharma, Developer".</div>
     </div>
     <form class="chat-input-area" id="chatForm">
       <input type="text" id="chatInput" placeholder="Ask about employees..." required autocomplete="off" />
@@ -368,6 +368,7 @@
         if (!res.ok) throw new Error(data.detail || "Failed to get response");
 
         loadingMsg.textContent = data.answer;
+        if (data.employee_added) loadEmployees();
       } catch (err) {
         loadingMsg.textContent = `Error: ${err.message}`;
       } finally {
